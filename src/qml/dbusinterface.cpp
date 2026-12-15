@@ -5,6 +5,8 @@
 
 #include <QQmlContext>
 
+#include <Sonic/Logging/Log>
+
 #include "org.freedesktop.DBus.Properties.h"
 
 void DBusInterface::classBegin()
@@ -23,7 +25,7 @@ void DBusInterface::componentComplete()
                 }
                 for (const auto &[key, value] : changed.asKeyValueRange()) {
                     if (!m_object->setProperty(key.toUtf8(), value)) {
-                        qWarning() << "Property" << key << "not defined in qml";
+                        sonicWarning() << "Property" << key << "not defined in qml";
                     }
                 }
             });
@@ -31,7 +33,7 @@ void DBusInterface::componentComplete()
     QVariantMap changed = properties->GetAll(m_iface);
     for (const auto &[key, value] : changed.asKeyValueRange()) {
         if (!m_object->setProperty(key.toUtf8(), value)) {
-            qWarning() << "Property" << key << "not defined in qml";
+            sonicWarning() << "Property" << key << "not defined in qml";
         }
     }
 }
@@ -50,7 +52,7 @@ void DBusInterface::asyncCall(const QString &name, const QVariantList &args, con
         auto context = QQmlEngine::contextForObject(this);
         auto engine = context->engine();
         if (watcher->reply().type() == QDBusMessage::ErrorMessage) {
-            qWarning() << "Error calling method" << watcher->reply().errorMessage();
+            sonicWarning() << "Error calling method" << watcher->reply().errorMessage();
             reject.call({watcher->reply().errorMessage()});
             return;
         }

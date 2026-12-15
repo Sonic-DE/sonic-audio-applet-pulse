@@ -142,14 +142,14 @@ QHash<QString, QVariantMap> DeviceRenameSaver::readOverrides()
 
     QFile file(configPath());
     if (!file.open(QFile::ReadOnly)) {
-        qWarning() << "Failed to open file for reading" << file.fileName() << file.errorString();
+        sonicWarning() << "Failed to open file for reading" << file.fileName() << file.errorString();
         return {};
     }
 
     QJsonParseError error;
     const auto document = QJsonDocument::fromJson(file.readAll(), &error);
     if (error.error != QJsonParseError::NoError) {
-        qWarning() << "Failed to parse config file" << error.error << error.errorString();
+        sonicWarning() << "Failed to parse config file" << error.error << error.errorString();
         return {};
     }
 
@@ -164,12 +164,12 @@ QHash<QString, QVariantMap> DeviceRenameSaver::readOverrides()
 
             Q_ASSERT(matchesArray.size() == 1);
             if (matchesArray.size() != 1) {
-                qWarning() << "Invalid matches section" << ruleObject;
+                sonicWarning() << "Invalid matches section" << ruleObject;
                 continue;
             }
             Q_ASSERT(actionsObject.contains("update-props"_L1));
             if (!actionsObject.contains("update-props"_L1)) {
-                qWarning() << "Invalid update-props section" << ruleObject;
+                sonicWarning() << "Invalid update-props section" << ruleObject;
                 continue;
             }
 
@@ -179,7 +179,7 @@ QHash<QString, QVariantMap> DeviceRenameSaver::readOverrides()
             Q_ASSERT(!deviceName.isEmpty());
             Q_ASSERT(!properties.isEmpty());
             if (deviceName.isEmpty() || properties.isEmpty()) {
-                qWarning() << "Failed to parse rule." << deviceName.isEmpty() << properties.isEmpty() << ruleObject;
+                sonicWarning() << "Failed to parse rule." << deviceName.isEmpty() << properties.isEmpty() << ruleObject;
                 continue;
             }
 
