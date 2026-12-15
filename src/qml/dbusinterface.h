@@ -10,6 +10,7 @@
 class DBusInterface : public QObject, public QQmlParserStatus
 {
     Q_OBJECT
+    Q_INTERFACES(QQmlParserStatus)
     QML_ELEMENT
     Q_PROPERTY(QString name MEMBER m_service NOTIFY nameChanged REQUIRED)
     Q_PROPERTY(QString path MEMBER m_path NOTIFY pathChanged REQUIRED)
