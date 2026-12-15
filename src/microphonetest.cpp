@@ -233,11 +233,12 @@ void MicrophoneTest::stopRecording()
         pa_operation_unref(cork_op);
     }
 
-    pa_operation *drain_op = pa_stream_drain(
+    pa_operation* drain_op = pa_stream_drain(
         m_recordStream,
-        [](pa_stream *s, int success, void *userdata) {
+        [](pa_stream* s, int, void* userdata) {
             auto *self = static_cast<MicrophoneTest *>(userdata);
-            if (!self) return;
+            if (!self)
+                return;
 
             pa_stream_disconnect(s);
             pa_stream_unref(s);
@@ -410,7 +411,7 @@ void MicrophoneTest::stream_write_callback(pa_stream *s, size_t nbytes, void *us
     auto *self = static_cast<MicrophoneTest *>(userdata);
     if (!self || !self->m_playbackStream) return;
 
-    if (self->m_playbackOffset >= self->m_recordedData.size()) {
+    if (self->m_playbackOffset >= static_cast<size_t>(self->m_recordedData.size())) {
         pa_operation *op = pa_stream_drain(
             s,
             [](pa_stream *s, int, void *userdata) {
