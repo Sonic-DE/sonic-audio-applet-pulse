@@ -20,6 +20,8 @@ set(plasma-volume_SRCS
     devicerenamesaver.cpp devicerenamesaver.h
     percentvalidator.cpp percentvalidator.h
     microphonetest.cpp microphonetest.h
+    pipewireprocesses.cpp pipewireprocesses.h
+    pipewirerestarter.cpp pipewirerestarter.h
     soniclogging.cpp
 )
 

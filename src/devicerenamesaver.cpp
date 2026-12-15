@@ -8,13 +8,14 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
-#include <QProcess>
 
 #include <PulseAudioQt/Context>
 
 #include <KLocalizedString>
 
 #include <Sonic/Logging/Log>
+
+#include "pipewirerestarter.h"
 
 using namespace std::chrono_literals;
 using namespace Qt::StringLiterals;
@@ -39,6 +40,11 @@ inline QString configPath()
 {
     return configDir() + QLatin1String("/00-plasma-pa.conf");
 }
+
+QString restartNotice()
+{
+    return xi18nc("@info:status", "The new names are saved. They're used from your next login, or once the audio services restart.");
+}
 } // namespace
 
 DeviceRenameSaver::DeviceRenameSaver(QObject *parent)
@@ -51,7 +57,12 @@ DeviceRenameSaver::DeviceRenameSaver(QObject *parent)
     m_readyTimer.setInterval(250ms);
     m_readyTimer.setSingleShot(true);
     connect(&m_readyTimer, &QTimer::timeout, this, [this] {
-        if (!m_busy) {
+        if (!m_busy || m_restarting) {
+            return;
+        }
+
+        // After a restart the context has to drop and come back, otherwise the old daemon is still answering.
+        if (m_expectDrop && !m_sawDrop) {
             return;
         }
 
@@ -59,12 +70,31 @@ DeviceRenameSaver::DeviceRenameSaver(QObject *parent)
             return;
         }
 
-        m_readyTimer.stop();
-        m_busy = false;
-        Q_EMIT busyChanged();
+        endBusy();
+    });
+
+    m_safeguardTimer.setInterval(35s);
+    m_safeguardTimer.setSingleShot(true);
+    connect(&m_safeguardTimer, &QTimer::timeout, this, [this] {
+        if (!m_busy) {
+            return;
+        }
+        if (!m_sawDrop) {
+            sonicWarning() << "The audio connection never dropped after the restart";
+        } else {
+            sonicWarning() << "The audio connection didn't come back in time after the restart";
+        }
+        endBusy();
+        setNotice(restartNotice());
     });
 
     auto context = PulseAudioQt::Context::instance();
+    connect(context, &PulseAudioQt::Context::stateChanged, this, [this, context] {
+        if (m_busy && !m_sawDrop && context->state() != PulseAudioQt::Context::State::Ready) {
+            sonicDebug() << "Audio connection dropped during the restart, state" << int(context->state());
+            m_sawDrop = true;
+        }
+    });
     connect(context, &PulseAudioQt::Context::stateChanged, &m_readyTimer, qOverload<>(&QTimer::start));
     connect(context, &PulseAudioQt::Context::sinkAdded, &m_readyTimer, qOverload<>(&QTimer::start));
     connect(context, &PulseAudioQt::Context::sinkRemoved, &m_readyTimer, qOverload<>(&QTimer::start));
@@ -86,6 +116,11 @@ DeviceRenameSaver::DeviceRenameSaver(QObject *parent)
 
 void DeviceRenameSaver::saveChanges()
 {
+    if (m_busy) {
+        return;
+    }
+    setError({});
+    setNotice({});
     if (writeOverrides(m_overrides)) {
         restartWirePlumber();
         m_originalOverrides = m_overrides;
@@ -95,44 +130,55 @@ void DeviceRenameSaver::saveChanges()
 
 void DeviceRenameSaver::restartWirePlumber()
 {
-    auto systemctl = new QProcess(this);
-    systemctl->setProgram(u"systemctl"_s);
     // NOTE: We also restart pipewire even though it is technically not necessary. The problem is that we need
     // information on our context `State` but that is not provided when only wireplumber restarts (i.e. the
     // pulseaudio socket remains working it just has no devices). To work around this problem we also
     // restart pipewire to forcefully reconnect to the daemon and get state change signals.
-    systemctl->setArguments({u"--user"_s, u"restart"_s, u"wireplumber.service"_s, u"pipewire.service"_s});
-    connect(systemctl, &QProcess::finished, this, [this, systemctl](int exitCode, QProcess::ExitStatus exitStatus) {
-        systemctl->deleteLater();
+    m_busy = true;
+    m_restarting = true;
+    m_expectDrop = false;
+    m_sawDrop = false;
+    Q_EMIT busyChanged();
 
-        // Only here as a safeguard. It will also be started by changes on the pulsaudio context.
-        m_readyTimer.start();
+    // The restarter belongs to the application; with `this` as context a closed page just drops the result.
+    connect(PipeWireRestarter::start(), &PipeWireRestarter::finished, this, [this](PipeWireRestarter::Outcome outcome, int exitCode) {
+        m_restarting = false;
 
-        switch (exitStatus) {
-        case QProcess::CrashExit:
+        switch (outcome) {
+        case PipeWireRestarter::Outcome::Restarted:
+            m_expectDrop = true;
+            m_safeguardTimer.start();
+            break;
+        case PipeWireRestarter::Outcome::NotRestarted:
+            setNotice(restartNotice());
+            break;
+        case PipeWireRestarter::Outcome::SystemdCrashed:
             sonicWarning() << "Failed to restart wireplumber.service. systemctl crashed!";
             setError(xi18nc("@info:status error message",
                             "Changes have not been applied.<nl/>"
                             "Failed to restart wireplumber.service. The command crashed."));
-            return;
-        case QProcess::NormalExit:
             break;
-        }
-
-        if (exitCode != 0) {
+        case PipeWireRestarter::Outcome::SystemdFailed:
             sonicWarning() << "Failed to restart wireplumber.service. Unexpected exit code" << exitCode;
             setError(xi18nc("@info:status error message %1 is an integer exit code",
                             "Changes have not been applied.<nl/>"
                             "Failed to restart wireplumber.service. The command terminated with code: %1.",
                             QString::number(exitCode)));
-            return;
+            break;
         }
+
+        // Only here as a safeguard. It will also be started by changes on the pulsaudio context.
+        m_readyTimer.start();
     });
+}
 
-    m_busy = true;
+void DeviceRenameSaver::endBusy()
+{
+    m_readyTimer.stop();
+    m_safeguardTimer.stop();
+    m_expectDrop = false;
+    m_busy = false;
     Q_EMIT busyChanged();
-
-    systemctl->start();
 }
 
 QHash<QString, QVariantMap> DeviceRenameSaver::readOverrides()
@@ -310,8 +356,20 @@ bool DeviceRenameSaver::isDirty() const
 
 void DeviceRenameSaver::setError(const QString &error)
 {
+    if (m_error == error) {
+        return;
+    }
     m_error = error;
     Q_EMIT errorChanged();
+}
+
+void DeviceRenameSaver::setNotice(const QString& notice)
+{
+    if (m_notice == notice) {
+        return;
+    }
+    m_notice = notice;
+    Q_EMIT noticeChanged();
 }
 
 bool DeviceRenameSaver::containsOriginalOverride(const QString &name) const

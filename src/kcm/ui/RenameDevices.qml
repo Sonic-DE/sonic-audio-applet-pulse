@@ -83,6 +83,14 @@ KCM.ScrollViewKCM {
                 }
             ]
         }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            visible: saver.notice !== ''
+            type: Kirigami.MessageType.Information
+            position: Kirigami.InlineMessage.Position.Header
+            text: saver.notice
+        }
     }
 
     Kirigami.PlaceholderMessage {

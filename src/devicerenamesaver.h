@@ -14,6 +14,7 @@ class DeviceRenameSaver : public QObject
     Q_PROPERTY(QList<DeviceRenameModel *> models MEMBER m_models WRITE setModels NOTIFY modelsChanged REQUIRED)
     Q_PROPERTY(bool busy MEMBER m_busy NOTIFY busyChanged)
     Q_PROPERTY(QString error MEMBER m_error NOTIFY errorChanged)
+    Q_PROPERTY(QString notice MEMBER m_notice NOTIFY noticeChanged)
     Q_PROPERTY(bool dirty READ isDirty NOTIFY dirtyChanged)
 public:
     explicit DeviceRenameSaver(QObject *parent = nullptr);
@@ -29,6 +30,7 @@ Q_SIGNALS:
     void modelsChanged();
     void busyChanged();
     void errorChanged();
+    void noticeChanged();
     void dirtyChanged();
 
 public Q_SLOTS:
@@ -36,6 +38,8 @@ public Q_SLOTS:
 
 private:
     void setError(const QString &error);
+    void setNotice(const QString& notice);
+    void endBusy();
     static QHash<QString, QVariantMap> readOverrides();
     bool writeOverrides(const QHash<QString, QVariantMap> &overrides);
     void restartWirePlumber();
@@ -44,6 +48,11 @@ private:
     QHash<QString, QVariantMap> m_originalOverrides = readOverrides();
     QHash<QString, QVariantMap> m_overrides = m_originalOverrides;
     QString m_error;
+    QString m_notice;
     bool m_busy = false; // happens when we have data reloading pending
+    bool m_restarting = false; // the restart chain hasn't finished yet
+    bool m_expectDrop = false; // services were restarted, so the context must drop before busy ends
+    bool m_sawDrop = false;
     QTimer m_readyTimer;
+    QTimer m_safeguardTimer;
 };

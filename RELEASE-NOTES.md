@@ -4,6 +4,7 @@ Sonic Audio Applet Pulse is SonicDE's volume control, letting you adjust sound, 
 
 ## Unreleased
 
+- Renaming audio devices now applies the new names on systems without systemd too, and tells you when they take effect if the audio services can't be restarted.
 - Behind the scenes: logging moved to SonicDE's logging framework, build warnings were fixed and unused code was removed.
 
 ## 6.8.2 (2026-11-10)
