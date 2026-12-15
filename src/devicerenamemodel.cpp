@@ -3,8 +3,9 @@
 
 #include "devicerenamemodel.h"
 
-#include "debug.h"
 #include "devicerenamesaver.h"
+
+#include <Sonic/Logging/Log>
 
 using namespace Qt::StringLiterals;
 
@@ -18,7 +19,7 @@ QVariant DeviceRenameModel::data(const QModelIndex &index, int intRole) const
     case Role::HadOverride: {
         const auto name = pulseName(index);
         if (name.isEmpty()) {
-            qCWarning(PLASMAPA) << "Name unexpectedly empty. Cannot override" << index;
+            sonicWarning() << "Name unexpectedly empty. Cannot override" << index;
             return false;
         }
         return m_saver->containsOriginalOverride(name);
@@ -26,7 +27,7 @@ QVariant DeviceRenameModel::data(const QModelIndex &index, int intRole) const
     case Role::HasOverride: {
         const auto name = pulseName(index);
         if (name.isEmpty()) {
-            qCWarning(PLASMAPA) << "Name unexpectedly empty. Cannot override" << index;
+            sonicWarning() << "Name unexpectedly empty. Cannot override" << index;
             return false;
         }
         return m_saver->containsOverride(name);
@@ -43,7 +44,7 @@ QVariant DeviceRenameModel::data(const QModelIndex &index, int intRole) const
     case Role::Description: {
         const auto description = pulseDescription(index);
         if (description.isEmpty()) {
-            qCWarning(PLASMAPA) << "Description unexpectedly empty" << index;
+            sonicWarning() << "Description unexpectedly empty" << index;
             return false;
         }
         return description;
@@ -51,7 +52,7 @@ QVariant DeviceRenameModel::data(const QModelIndex &index, int intRole) const
     case Role::Name: {
         const auto name = pulseName(index);
         if (name.isEmpty()) {
-            qCWarning(PLASMAPA) << "Name unexpectedly empty" << index;
+            sonicWarning() << "Name unexpectedly empty" << index;
             return false;
         }
         return name;
@@ -72,12 +73,12 @@ bool DeviceRenameModel::setData(const QModelIndex &index, const QVariant &value,
     case Role::HadOverride:
     case Role::Description:
     case Role::Name:
-        qCWarning(PLASMAPA) << "Cannot write to role.";
+        sonicWarning() << "Cannot write to role.";
         return false;
     case Role::PulseProperties:
         const auto name = pulseName(index);
         if (name.isEmpty()) {
-            qCWarning(PLASMAPA) << "Name unexpectedly empty. Cannot override" << index;
+            sonicWarning() << "Name unexpectedly empty. Cannot override" << index;
             return false;
         }
         beginResetModel();
@@ -150,7 +151,7 @@ void DeviceRenameModel::reset(const QModelIndex &index)
 
     const auto name = pulseName(index);
     if (name.isEmpty()) {
-        qCWarning(PLASMAPA) << "Name unexpectedly empty. Cannot override" << index;
+        sonicWarning() << "Name unexpectedly empty. Cannot override" << index;
         return;
     }
 

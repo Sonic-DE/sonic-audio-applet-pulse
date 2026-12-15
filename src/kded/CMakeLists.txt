@@ -24,4 +24,5 @@ target_link_libraries(audioshortcutsservice
                         KF6::DBusAddons
                         KF6::PulseAudioQt
                         PkgConfig::LIBPULSE
-                        PkgConfig::LIBPULSE_MAINLOOP)
+                        PkgConfig::LIBPULSE_MAINLOOP
+                        Sonic::Logging)

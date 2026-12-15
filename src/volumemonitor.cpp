@@ -15,7 +15,7 @@
 #include <PulseAudioQt/SourceOutput>
 #include <PulseAudioQt/VolumeObject>
 
-#include "debug.h"
+#include <Sonic/Logging/Log>
 
 using namespace PulseAudioQt;
 
@@ -134,12 +134,12 @@ void VolumeMonitor::createStream()
 
     auto context = Context::instance()->context();
     if (!context) {
-        qCWarning(PLASMAPA) << "Failed to create stream - no context available";
+        sonicWarning() << "Failed to create stream - no context available";
         return;
     }
 
     if (!(m_stream = pa_stream_new(context, "PlasmaPA-VolumeMeter", &ss, nullptr))) {
-        qCWarning(PLASMAPA) << "Failed to create stream";
+        sonicWarning() << "Failed to create stream";
         return;
     }
 
@@ -175,7 +175,7 @@ void VolumeMonitor::read_callback(pa_stream *s, size_t length, void *userdata)
     double volume;
 
     if (pa_stream_peek(s, &data, &length) < 0) {
-        qCWarning(PLASMAPA) << "Failed to read data from stream";
+        sonicWarning() << "Failed to read data from stream";
         return;
     }
 

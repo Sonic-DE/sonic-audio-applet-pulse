@@ -23,7 +23,7 @@
 #include <PulseAudioQt/PulseObject>
 #include <PulseAudioQt/Stream>
 
-#include "debug.h"
+#include <Sonic/Logging/Log>
 
 using namespace PulseAudioQt;
 
@@ -294,7 +294,7 @@ QMenu *ListItemMenu::createMenu()
     }
 
     if (!m_visualParent || !m_visualParent->window()) {
-        qCWarning(PLASMAPA) << "Cannot prepare menu without visualParent or a window";
+        sonicWarning() << "Cannot prepare menu without visualParent or a window";
         return nullptr;
     }
 
@@ -450,7 +450,7 @@ QMenu *ListItemMenu::createMenu()
                     }
                 }
             } else {
-                qCWarning(PLASMAPA) << "Failed to find card at" << device->cardIndex() << "for" << device->description() << device->index();
+                sonicWarning() << "Failed to find card at" << device->cardIndex() << "for" << device->description() << device->index();
             }
         }
     }

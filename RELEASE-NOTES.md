@@ -2,6 +2,10 @@
 
 Sonic Audio Applet Pulse is SonicDE's volume control, letting you adjust sound, switch speakers and headphones, and manage your microphone from the panel.
 
+## Unreleased
+
+- Behind the scenes: logging moved to SonicDE's logging framework.
+
 ## 6.8.2 (2026-11-10)
 
 - Volume and microphone pop-ups, including the muted-microphone reminder, now appear through the SonicDE shell.

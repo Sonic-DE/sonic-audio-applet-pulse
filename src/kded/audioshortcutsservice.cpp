@@ -25,6 +25,10 @@
 #include "mutedmicrophonereminder.h"
 #include "preferreddevice.h"
 
+#include <Sonic/Logging/Logging>
+
+SONIC_LOGGING_AUTO_INSTALL()
+
 K_PLUGIN_CLASS_WITH_JSON(AudioShortcutsService, "audioshortcutsservice.json")
 
 constexpr QLatin1String OSD_DBUS_SERVICE = "org.sonicde.sonicshell"_L1;

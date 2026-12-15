@@ -35,6 +35,10 @@
 #include "volumefeedback.h"
 #include "microphonetest.h"
 
+#include <Sonic/Logging/Logging>
+
+SONIC_LOGGING_AUTO_INSTALL()
+
 static QJSValue pulseaudio_singleton(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
     Q_UNUSED(engine)

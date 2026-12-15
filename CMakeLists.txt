@@ -32,7 +32,6 @@ include(FindPkgConfig)
 include(ECMDeprecationSettings)
 include(ECMQmlModule)
 include(ECMGenerateExportHeader)
-include(ECMQtDeclareLoggingCategory)
 
 ecm_setup_version(${PROJECT_VERSION}
     VARIABLE_PREFIX PLASMAPA
@@ -58,6 +57,7 @@ find_package(KF6 ${KF6_MIN_VERSION} REQUIRED COMPONENTS
 )
 
 find_package(Plasma ${PROJECT_DEP_VERSION} REQUIRED)
+find_package(SonicLogging ${KF6_MIN_VERSION} REQUIRED)
 
 find_package(Canberra REQUIRED)
 find_package(KF6PulseAudioQt 1.6.0 REQUIRED)
