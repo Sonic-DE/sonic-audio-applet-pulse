@@ -4,7 +4,7 @@ Sonic Audio Applet Pulse is SonicDE's volume control, letting you adjust sound, 
 
 ## Unreleased
 
-- Behind the scenes: logging moved to SonicDE's logging framework, and build warnings were fixed.
+- Behind the scenes: logging moved to SonicDE's logging framework, build warnings were fixed and unused code was removed.
 
 ## 6.8.2 (2026-11-10)
 
